@@ -1,0 +1,31 @@
+[project]
+name = "resume-builder-agent"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "beautifulsoup4>=4.12.0",
+    "browser-use>=0.1.30",
+    "google-api-python-client>=2.100.0",
+    "google-auth>=2.25.0",
+    "google-auth-httplib2>=0.2.0",
+    "google-auth-oauthlib>=1.2.0",
+    "ipywidgets>=8.1.0",
+    "jupyterlab>=4.0.0",
+    "langchain>=0.3.0",
+    "langchain-core>=0.3.0",
+    "langchain-google-community[gmail]>=2.0.0",
+    "langchain-google-genai>=2.0.0",
+    "langchain-openai>=0.2.0",
+    "langgraph>=0.2.0",
+    "markdown>=3.6",
+    "nest-asyncio>=1.6.0",
+    "playwright>=1.49.0",
+    "pydantic>=2.7.0",
+    "python-docx>=1.1.0",
+    "python-dotenv>=1.0.1",
+    "reportlab>=4.2.0",
+    "rich>=13.7.0",
+    "streamlit>=1.35.0",
+]

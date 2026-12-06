@@ -1,0 +1,30 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.venv/
+*.ipynb_checkpoints/
+
+# Virtual environments
+
+# Local secrets
+.env
+.env.*
+!.env.example
+credentials.json
+token.json
+client_secret*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local/generated data
+data/output/
+notebooks/data/output/
+scratch/
+token.json
+credentials.json
