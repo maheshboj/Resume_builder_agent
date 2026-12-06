@@ -1,4 +1,4 @@
-"""Nodes for LangGraph: Extraction, Analysis, Tailoring, and Exporter."""
+"""Operations used by the resume agent's tools."""
 import os
 from typing import Dict, Any
 from langchain_core.prompts import ChatPromptTemplate

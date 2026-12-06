@@ -42,7 +42,7 @@ class TailoredResume(BaseModel):
 
 
 class AgentState(BaseModel):
-    """LangGraph State holding the entire pipeline context."""
+    """Data shared by the resume-tailoring operations."""
     job_source: str = "gmail"  # "gmail" or "browser"
     gmail_query: Optional[str] = None
     job_query: Optional[str] = None

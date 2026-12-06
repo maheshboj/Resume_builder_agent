@@ -7,6 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "beautifulsoup4>=4.12.0",
     "browser-use>=0.1.30",
+    "deepagents>=0.7.45",
     "google-api-python-client>=2.100.0",
     "google-auth>=2.25.0",
     "google-auth-httplib2>=0.2.0",
@@ -18,7 +19,6 @@ dependencies = [
     "langchain-google-community[gmail]>=2.0.0",
     "langchain-google-genai>=2.0.0",
     "langchain-openai>=0.2.0",
-    "langgraph>=0.2.0",
     "markdown>=3.6",
     "nest-asyncio>=1.6.0",
     "playwright>=1.49.0",

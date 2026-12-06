@@ -34,11 +34,35 @@ def test_imports_and_schemas():
     assert os.path.exists(docx_path)
     print(f"✓ Document generation verified: {md_path}, {docx_path}")
 
-    # Test LangGraph structure compile
-    from src.graph import create_agent_graph
-    graph = create_agent_graph(checkpointer=True)
-    assert graph is not None
-    print("✓ LangGraph StateGraph compiled successfully with checkpointing.")
+    from tempfile import TemporaryDirectory
+    from pathlib import Path
+    from langchain_core.language_models.fake_chat_models import FakeListChatModel
+    from src.replay_capture import ReplayCapture
+    from src.resume_agent import ResumeWorkflow
+
+    with TemporaryDirectory() as temp_dir:
+        capture = ReplayCapture(
+            job_label="Test job",
+            job_source="Test input",
+            raw_job_text="Sample job posting",
+            master_resume_md="# Sample Resume",
+            path=Path(temp_dir) / "capture.json",
+        )
+        workflow = ResumeWorkflow(
+            job_source="manual",
+            raw_job_text="Sample job posting",
+            master_resume_md="# Sample Resume",
+            capture=capture,
+        )
+        agent = workflow.create_agent(model=FakeListChatModel(responses=["Ready."]))
+        assert {tool.name for tool in workflow.get_tools()} == {
+            "fetch_job_description",
+            "extract_job_requirements",
+            "analyze_resume_fit",
+            "tailor_resume",
+        }
+        assert agent is not None
+    print("✓ Deep Agent created with the resume workflow tools.")
 
     print("\nALL LOCAL SANITY CHECKS PASSED SUCCESSFULLY! 🎉")
 

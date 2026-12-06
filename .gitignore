@@ -25,6 +25,7 @@ client_secret*.json
 # Local/generated data
 data/output/
 notebooks/data/output/
+data/replays/captured_run.json
 scratch/
 token.json
 credentials.json

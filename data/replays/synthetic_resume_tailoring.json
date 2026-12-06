@@ -1,0 +1,93 @@
+{
+  "title": "A resume tailored to a machine learning role",
+  "run_summary": "This fictional replay shows how a job posting was compared with a sample candidate profile, then used to guide resume edits. Timings and content are illustrative, not captured from a real run.",
+  "job_context": {
+    "title": "Machine Learning Engineer",
+    "company": "Example Analytics (fictional)",
+    "location": "Remote"
+  },
+  "final_resume_markdown": "# Alex Example\n\n## Target Role\nMachine Learning Engineer\n\n## Summary\nData professional with experience building Python data workflows and preparing structured datasets for analysis. Brings hands-on SQL experience and a foundation in scikit-learn, with an interest in supporting reliable machine-learning delivery.\n\n## Skills\nPython, SQL, scikit-learn, data preparation, data pipelines\n\n## Sample Project Experience\n- Used Python and SQL to clean monthly sales data and prepare consistent reporting tables for analysis.\n- Applied scikit-learn to explore patterns in a sample classification dataset and documented the evaluation approach.\n\n## Note\nThis is fictional sample content for demonstration only.",
+  "steps": [
+    {
+      "id": "job_received",
+      "title": "Job details received",
+      "plain_english_explanation": "The run started with a fictional Machine Learning Engineer job posting. In a real run, the existing app can receive job text from Gmail, a browser search, or text pasted by the user.",
+      "input_summary": "A sample job posting for a remote Machine Learning Engineer role.",
+      "output_summary": "The posting text was ready to be organized into job requirements.",
+      "technical_details": "The production graph's browser_fetch node accepts raw_job_text directly when supplied. This replay uses saved sample content and does not call that node.",
+      "duration_ms": 24,
+      "status": "complete",
+      "content_origin": "source"
+    },
+    {
+      "id": "requirements_extracted",
+      "title": "Job requirements extracted",
+      "plain_english_explanation": "The posting was organized into a role, key skills, and responsibilities. These are facts taken from the fictional posting, not claims about the candidate.",
+      "input_summary": "The job posting text, including its responsibilities and requested skills.",
+      "output_summary": "Role: Machine Learning Engineer. Requested skills include Python, SQL, model deployment, and Docker. The posting emphasizes preparing data and supporting production machine-learning systems.",
+      "technical_details": "The live parse_job node asks a configured chat model for a JobPostingDetails schema. The replay stores only a concise, synthetic result; it makes no model call.",
+      "duration_ms": 318,
+      "status": "complete",
+      "content_origin": "extracted"
+    },
+    {
+      "id": "skills_matched",
+      "title": "Skills and experience matched",
+      "plain_english_explanation": "The job requirements were compared with the fictional sample profile. The replay highlights supported matches and gaps rather than treating every job requirement as a candidate skill.",
+      "input_summary": "Job requirements: Python, SQL, model deployment, and Docker. Sample profile: Python and SQL data preparation, plus a small scikit-learn project.",
+      "output_summary": "Supported matches: Python, SQL, and data preparation. Model deployment and Docker were not evidenced in the sample profile, so they were not added as candidate skills.",
+      "technical_details": "The live fit_analysis node compares parsed_job with master_resume_md and produces a JobFitReport. This saved example is illustrative, not a real scoring result.",
+      "duration_ms": 476,
+      "status": "complete",
+      "content_origin": "evidence"
+    },
+    {
+      "id": "summary_tailored",
+      "title": "Resume summary tailored",
+      "plain_english_explanation": "The summary was refocused on the parts of the sample profile that are relevant to the role. It does not claim experience with deployment or Docker.",
+      "input_summary": "Existing profile evidence: Python and SQL data workflows, structured data preparation, and a scikit-learn learning project.",
+      "output_summary": "The new summary foregrounds Python, SQL, data preparation, and the candidate's foundation in scikit-learn.",
+      "technical_details": "The production tailor_resume node generates a TailoredResume. The before/after text here is fabricated for this replay.",
+      "duration_ms": 642,
+      "status": "complete",
+      "content_origin": "generated",
+      "before": "Data professional with experience supporting recurring reports and working with structured data.",
+      "after": "Data professional with experience building Python data workflows and preparing structured datasets for analysis. Brings hands-on SQL experience and a foundation in scikit-learn, with an interest in supporting reliable machine-learning delivery."
+    },
+    {
+      "id": "bullets_rewritten",
+      "title": "Resume bullets rewritten",
+      "plain_english_explanation": "A project bullet was rewritten to make its relevant tools and outcome clearer, while keeping to the facts in the sample profile.",
+      "input_summary": "Original sample bullet: cleaned monthly sales data to prepare reporting tables.",
+      "output_summary": "The revised bullet names Python and SQL and explains that the cleaned data supported analysis.",
+      "technical_details": "The live TailoredResume schema stores each BulletPointUpdate with original_text, tailored_text, and rationale. No source resume or generated model response is included in this replay.",
+      "duration_ms": 584,
+      "status": "complete",
+      "content_origin": "generated",
+      "before": "Cleaned monthly sales datasets to prepare reporting tables.",
+      "after": "Used Python and SQL to clean monthly sales data and prepare consistent reporting tables for analysis."
+    },
+    {
+      "id": "quality_checks",
+      "title": "Quality and validation checks",
+      "plain_english_explanation": "Before showing a final version, the example checks that job keywords are used only when supported and that missing requirements have not been presented as candidate experience.",
+      "input_summary": "The extracted job requirements, sample profile evidence, and proposed resume edits.",
+      "output_summary": "Passed: Python and SQL are supported by the sample profile. Passed: Docker and deployment experience were not added. Human review is still recommended before using any resume.",
+      "technical_details": "This stage illustrates review criteria; it is not an automated validator in the current production graph. The real workflow pauses at human_review for approval or feedback.",
+      "duration_ms": 36,
+      "status": "complete",
+      "content_origin": "validation"
+    },
+    {
+      "id": "final_resume",
+      "title": "Final tailored resume generated",
+      "plain_english_explanation": "The final preview brings the supported, role-relevant details together. In the real workflow, the person reviews and approves the resume before exporting it.",
+      "input_summary": "The tailored summary, revised sample project bullets, and validation notes.",
+      "output_summary": "A complete fictional resume preview is available below. No document was exported by this replay.",
+      "technical_details": "The production export_documents node creates Markdown and DOCX files after human approval. This replay is read-only and does not run that node.",
+      "duration_ms": 29,
+      "status": "complete",
+      "content_origin": "generated"
+    }
+  ]
+}

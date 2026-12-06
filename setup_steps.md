@@ -109,8 +109,8 @@ Open any notebook in `notebooks/` and select **Python (.venv - Resume Builder Ag
 
 ## 5. Run the Project
 
-- **Notebooks (Lessons 0–4)**: Start with `notebooks/00_gmail_job_alerts.ipynb` and progress through `04_langgraph_full_pipeline.ipynb`.
+- **Notebooks (Lessons 0–4)**: Start with `notebooks/00_gmail_job_alerts.ipynb` and progress through `04_deep_agent_tools.ipynb`.
 - **Streamlit Web App**:
   ```powershell
-  python -m streamlit run app.py
+  uv run python -m streamlit run app.py
   ```

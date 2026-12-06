@@ -1,10 +1,10 @@
 """Streamlit UI for the AI Job Hunter & Resume Tailoring Agent."""
 import os
-import uuid
 import streamlit as st
 
 from src.gmail_agent import DEFAULT_HIRIST_QUERY, fetch_hirist_job_alerts
-from src.graph import create_agent_graph
+from src.replay_capture import ReplayCapture
+from src.resume_agent import ResumeWorkflow
 from src.utils.resume_loader import (
     DEFAULT_SAMPLE_RESUME,
     extract_text_from_docx_bytes,
@@ -26,8 +26,8 @@ st.caption(
 # --- Session State Initialization ---
 if "alerts" not in st.session_state:
     st.session_state.alerts = []
-if "graph_runs" not in st.session_state:
-    st.session_state.graph_runs = {}  # job_key -> {"app": ..., "config": ..., "state": ...}
+if "agent_runs" not in st.session_state:
+    st.session_state.agent_runs = {}  # job_key -> {"workflow": ..., "capture": ...}
 
 # --- Sidebar: Master Resume & Settings ---
 with st.sidebar:
@@ -94,6 +94,7 @@ with tab_gmail:
                     "key": f"gmail_{alert['id']}",
                     "label": alert["subject"],
                     "raw_text": f"Subject: {alert['subject']}\nDate: {date_str}\n\n{alert['body']}",
+                    "source": "gmail",
                 })
 
 with tab_manual:
@@ -104,11 +105,12 @@ with tab_manual:
             "key": f"manual_{abs(hash(manual_jd))}",
             "label": manual_title or "Custom Job Description",
             "raw_text": manual_jd.strip(),
+            "source": "manual",
         })
 
-# --- Step 2: Run LangGraph Pipeline ---
+# --- Step 2: Run the Deep Agent ---
 st.divider()
-st.subheader("Step 2: Tailor Resumes (Human-in-the-Loop)")
+st.subheader("Step 2: Tailor Resumes with a Deep Agent (Human-in-the-Loop)")
 
 if not master_resume_text:
     st.info("Load or upload your Master Resume in the sidebar to continue.")
@@ -118,35 +120,64 @@ else:
     if st.button(f"🚀 Run Resume Tailoring for {len(selected_jobs)} Selected Job(s)", type="primary"):
         for job in selected_jobs:
             with st.spinner(f"Analyzing & tailoring resume for: {job['label']}..."):
-                app = create_agent_graph(checkpointer=True)
-                config = {"configurable": {"thread_id": f"st_{job['key']}_{uuid.uuid4().hex[:6]}"}}
-                initial_input = {
-                    "job_source": "manual",
-                    "raw_job_text": job["raw_text"],
-                    "master_resume_md": master_resume_text,
-                }
-                for _ in app.stream(initial_input, config=config):
-                    pass
-                st.session_state.graph_runs[job["key"]] = {
+                source_label = (
+                    "Gmail job alert"
+                    if job["key"].startswith("gmail_")
+                    else "Pasted or custom job description"
+                )
+                capture = ReplayCapture(
+                    job_label=job["label"],
+                    job_source=source_label,
+                    raw_job_text=job["raw_text"],
+                    master_resume_md=master_resume_text,
+                )
+                workflow = ResumeWorkflow(
+                    job_source=job["source"],
+                    raw_job_text=job["raw_text"],
+                    master_resume_md=master_resume_text,
+                    capture=capture,
+                    gmail_query=gmail_query,
+                )
+                try:
+                    workflow.create_agent().invoke({
+                        "messages": [{
+                            "role": "user",
+                            "content": workflow.initial_request(job["label"]),
+                        }]
+                    })
+                    if workflow.state.tailored_resume is None:
+                        raise RuntimeError(
+                            "The agent finished without producing a tailored resume."
+                        )
+                    capture.await_human_review()
+                except Exception as exc:
+                    st.error(f"Resume tailoring failed for {job['label']}: {exc}")
+                    continue
+                st.session_state.agent_runs[job["key"]] = {
                     "label": job["label"],
-                    "app": app,
-                    "config": config,
+                    "workflow": workflow,
+                    "capture": capture,
                 }
-        st.success("Tailoring complete! Review the proposed changes below before exporting.")
+        if st.session_state.agent_runs:
+            st.success("Tailoring complete! Review the proposed changes below before exporting.")
+        st.warning(
+            "The latest run was saved to `data/replays/captured_run.json` for replay. "
+            "It contains full job and resume details, is excluded from Git, and should be reviewed before sharing."
+        )
 
 # --- Step 3: Review, Feedback & Export ---
-if st.session_state.graph_runs:
+if st.session_state.agent_runs:
     st.divider()
     st.subheader("Step 3: Review & Export Tailored Resumes")
 
-    for job_key, run_info in st.session_state.graph_runs.items():
-        app = run_info["app"]
-        config = run_info["config"]
-        state_vals = app.get_state(config).values
+    for job_key, run_info in st.session_state.agent_runs.items():
+        workflow = run_info["workflow"]
+        capture = run_info["capture"]
+        state_vals = workflow.state
 
-        parsed_job = state_vals.get("parsed_job")
-        fit_report = state_vals.get("fit_report")
-        tailored = state_vals.get("tailored_resume")
+        parsed_job = state_vals.parsed_job
+        fit_report = state_vals.fit_report
+        tailored = state_vals.tailored_resume
 
         with st.container(border=True):
             st.markdown(f"### 📌 {run_info['label']}")
@@ -187,20 +218,44 @@ if st.session_state.graph_runs:
 
             if c_rev.button("🔄 Re-tailor with Feedback", key=f"rev_{job_key}"):
                 with st.spinner("Re-tailoring with your feedback..."):
-                    app.update_state(config, {"human_approved": False, "human_feedback": feedback})
-                    for _ in app.stream(None, config=config):
-                        pass
+                    workflow.state.human_feedback = feedback
+                    workflow.human_approved = False
+                    prior_revision_count = sum(
+                        step["id"].startswith("summary_tailored")
+                        for step in capture.data["steps"]
+                    )
+                    workflow.create_agent().invoke({
+                        "messages": [{
+                            "role": "user",
+                            "content": workflow.revision_request(feedback),
+                        }]
+                    })
+                    revision_count = sum(
+                        step["id"].startswith("summary_tailored")
+                        for step in capture.data["steps"]
+                    )
+                    if revision_count == prior_revision_count:
+                        raise RuntimeError("The agent did not apply the feedback with its tailoring tool.")
+                    capture.complete_human_review(approved=False, feedback=feedback)
+                    capture.await_human_review()
                 st.rerun()
 
             if c_app.button("✅ Approve & Export (.md + .docx)", key=f"app_{job_key}", type="primary"):
                 with st.spinner("Generating Markdown and DOCX files..."):
-                    app.update_state(config, {"human_approved": True})
-                    for _ in app.stream(None, config=config):
-                        pass
+                    workflow.human_approved = True
+                    workflow.create_agent(include_export=True).invoke({
+                        "messages": [{
+                            "role": "user",
+                            "content": workflow.approval_request(),
+                        }]
+                    })
+                    if not workflow.state.output_markdown_path or not workflow.state.output_docx_path:
+                        raise RuntimeError("The agent did not export the approved resume.")
+                    capture.complete_human_review(approved=True)
                 st.rerun()
 
-            md_path = state_vals.get("output_markdown_path")
-            docx_path = state_vals.get("output_docx_path")
+            md_path = state_vals.output_markdown_path
+            docx_path = state_vals.output_docx_path
             if md_path and docx_path and os.path.exists(docx_path):
                 st.success(f"Exported: `{docx_path}`")
                 d1, d2 = st.columns(2)

@@ -122,7 +122,7 @@ def fetch_latest_job_alert_text(
     token_file: str = "token.json",
     client_secrets_file: str = "credentials.json",
 ) -> str:
-    """Returns formatted text from the latest Hirist Job Alert email(s) for LangGraph."""
+    """Returns formatted text from the latest Hirist Job Alert email(s)."""
     alerts = fetch_hirist_job_alerts(
         query=query,
         limit=limit,
